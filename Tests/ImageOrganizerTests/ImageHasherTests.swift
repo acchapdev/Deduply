@@ -30,6 +30,20 @@ final class ImageHasherTests: TemporaryFolderTestCase {
         XCTAssertTrue(ImageHasher.pixelSize(of: url) == (30, 20))
     }
 
+    func testFlatImagesHaveNoPerceptualHash() throws {
+        for (name, level) in [("black", 0.0), ("grey", 0.5), ("white", 1.0)] {
+            let url = folder.appendingPathComponent("\(name).png")
+            try writePNG(to: url, width: 90, height: 80) { _, _ in level }
+            XCTAssertNil(ImageHasher.dHash(of: url), name)
+        }
+    }
+
+    func testLowContrastImageStillHasAPerceptualHash() throws {
+        let url = folder.appendingPathComponent("fog.png")
+        try writePNG(to: url, width: 90, height: 80) { x, y in 0.5 + 0.1 * (self.wave(x, y) - 0.5) }
+        XCTAssertNotNil(ImageHasher.dHash(of: url))
+    }
+
     func testNonImageHasNoPerceptualHash() throws {
         XCTAssertNil(ImageHasher.dHash(of: try write("not an image", to: "a.jpg")))
     }

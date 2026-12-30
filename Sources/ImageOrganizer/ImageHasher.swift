@@ -48,6 +48,8 @@ enum ImageHasher {
     /// 64-bit difference hash (dHash): resize to 9x8 grayscale, compare each
     /// pixel with its right neighbour. Resized/ recompressed / slightly
     /// cropped copies hash closely; different photos usually do not.
+    /// Returns nil for flat images (blank frames, solid colours): they have no
+    /// gradients to compare, so they would all match each other.
     static func dHash(of url: URL) -> UInt64? {
         guard let image = NSImage(contentsOf: url),
               let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
@@ -60,6 +62,8 @@ enum ImageHasher {
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
         guard let data = ctx.data else { return nil }
         let pixels = data.bindMemory(to: UInt8.self, capacity: width * height)
+        let levels = UnsafeBufferPointer(start: pixels, count: width * height)
+        guard let darkest = levels.min(), let brightest = levels.max(), brightest - darkest >= 4 else { return nil }
         var hash: UInt64 = 0
         for row in 0..<height {
             for col in 0..<(width - 1) {

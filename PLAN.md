@@ -27,18 +27,20 @@ There is no safety net for an app whose job is handling someone's photos.
 - [x] Save the index for files already copied when a run is cancelled or fails
 - [x] Report index write failures instead of ignoring them
 
-## Phase 4: Fix scanning
+## Phase 4: Fix scanning (done)
 
-- [ ] Move the folder walk and EXIF reads off the main actor so the window stays responsive on slow NAS shares
-- [ ] Make Cancel stop the hashing, and show progress while hashing
-- [ ] Fix the `makeIterator` warning, which becomes an error in Swift 6 mode
-- [ ] Flat images (blank or solid colour) all get dHash 0 and are grouped as near-duplicates. Treat them as having no perceptual hash
-- [ ] Skip the destination folder when it sits inside a scanned folder
+- [x] Move the folder walk and EXIF reads off the main actor so the window stays responsive on slow NAS shares
+- [x] Make Cancel stop the hashing, and show progress while hashing
+- [x] Fix the `makeIterator` warning, which becomes an error in Swift 6 mode
+- [x] Flat images (blank or solid colour) all get dHash 0 and are grouped as near-duplicates. Treat them as having no perceptual hash
+- [x] Skip the destination folder when it sits inside a scanned folder
+- [x] Overlapping folders listed the same file twice, as a duplicate of itself
 
 ## Phase 5: Speed and polish
 
 - [ ] Load downsampled thumbnails through ImageIO; full-size images are currently decoded for a 96×72 view
 - [ ] Hash several files at once, with a limit
 - [ ] Speed up perceptual grouping, which compares every pair
+- [ ] Remember the destination between launches. It is only skipped during a scan if it was chosen first
 - [ ] Copy to a temporary name, then rename, so an interrupted copy (such as a dropped NAS connection) can't leave a partial file under the final name
 - [ ] Library format filter: "JPG" misses `.jpeg`, and several supported formats are not listed

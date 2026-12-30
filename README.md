@@ -36,7 +36,8 @@ swift build -c release 2>&1 | tee "logs/release-$(date +%Y%m%d-%H%M%S).log"
    drives appear under `/Volumes` and can be added from the Scan tab.
    The app walks them recursively, reads EXIF capture dates (falling back
    to file modification date), computes a SHA-256 and a 64-bit perceptual
-   difference hash (dHash) for every image.
+   difference hash (dHash) for every image. A destination folder inside a
+   scanned folder is skipped if it was chosen before scanning.
 2. **Duplicates** — Switchable modes: exact (SHA-256), near-duplicates
    (dHash Hamming distance ≤ tolerance, default 6), or both. Each group
    shows thumbnails plus path, date, size, dimensions and hashes. Pick a

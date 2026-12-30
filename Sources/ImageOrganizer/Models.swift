@@ -98,3 +98,11 @@ extension ImageRecord {
                      sha256: sha256, dHash: dHash)
     }
 }
+
+extension URL {
+    /// The path as stored on disk, so names differing only in case compare
+    /// equal on case-insensitive volumes. Falls back to `path`.
+    var canonicalPath: String {
+        (try? resourceValues(forKeys: [.canonicalPathKey]).canonicalPath) ?? path
+    }
+}

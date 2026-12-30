@@ -54,7 +54,7 @@ final class Organizer: ObservableObject {
                     let placed = try await Task.detached(priority: .userInitiated) {
                         try Self.place(record, in: folder, claimed: alreadyClaimed)
                     }.value
-                    claimed.insert(Self.canonicalPath(placed.url))
+                    claimed.insert(placed.url.canonicalPath)
                     entries.append(record.toLibraryEntry(at: placed.url))
                     if placed.wasCopied { copied += 1 } else { skipped += 1 }
                     if (copied + skipped) % 20 == 0 { progressText = "Processed \(copied + skipped) of \(toCopy.count)…" }
@@ -90,7 +90,7 @@ final class Organizer: ObservableObject {
         var target = folder.appendingPathComponent(record.fileName)
         var n = 2
         while fm.fileExists(atPath: target.path) {
-            if !claimed.contains(canonicalPath(target)), isIdentical(target, to: record) { return (target, false) }
+            if !claimed.contains(target.canonicalPath), isIdentical(target, to: record) { return (target, false) }
             target = folder.appendingPathComponent(ext.isEmpty ? "\(stem) (\(n))" : "\(stem) (\(n)).\(ext)")
             n += 1
         }
@@ -104,12 +104,6 @@ final class Organizer: ObservableObject {
         guard !record.sha256.isEmpty,
               (attributes?[.size] as? NSNumber)?.int64Value == record.sizeBytes else { return false }
         return ImageHasher.sha256(of: url) == record.sha256
-    }
-
-    /// The path as stored on disk, so names differing only in case compare
-    /// equal on case-insensitive volumes.
-    private nonisolated static func canonicalPath(_ url: URL) -> String {
-        (try? url.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath) ?? url.path
     }
 
     // MARK: - Index

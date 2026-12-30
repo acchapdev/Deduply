@@ -101,7 +101,7 @@ struct ContentView: View {
                 Divider()
                 HStack {
                     Button(scanner.isScanning ? "Cancel" : "Scan for duplicates") {
-                        scanner.isScanning ? scanner.cancel() : scanner.scan(settings: settings)
+                        if scanner.isScanning { scanner.cancel() } else { scanner.scan(settings: settings) }
                     }.buttonStyle(.borderedProminent).disabled(settings.roots.isEmpty)
                     if scanner.isScanning { ProgressView().controlSize(.small) }
                     Text(scanner.progressText).foregroundStyle(.secondary)

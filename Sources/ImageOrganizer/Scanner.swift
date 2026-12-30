@@ -13,68 +13,148 @@ final class Scanner: ObservableObject {
 
     private var task: Task<Void, Never>?
 
-    func cancel() { task?.cancel(); isScanning = false; progressText = "" }
+    /// Stops after the current file. The scan itself clears `isScanning`, so a
+    /// new scan can't overlap it.
+    func cancel() {
+        guard isScanning else { return }
+        task?.cancel()
+        progressText = "Cancelling…"
+    }
 
-    func scan(settings: ScanSettings) {
-        cancel()
-        guard !settings.roots.isEmpty else { errorMessage = "Pick at least one folder first."; return }
+    @discardableResult
+    func scan(settings: ScanSettings) -> Task<Void, Never>? {
+        guard !isScanning else { return nil }
+        guard !settings.roots.isEmpty else { errorMessage = "Pick at least one folder first."; return nil }
         isScanning = true; records = []; groups = []; scannedCount = 0; foundCount = 0; errorMessage = nil
-        let roots = settings.roots; let includeHidden = settings.includeHidden
-        task = Task {
+        progressText = "Looking for images…"
+        let run = Task {
             do {
-                var found: [ImageRecord] = []
-                for root in roots {
-                    try Task.checkCancellation()
-                    progressText = "Walking \(root.path)…"
-                    let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
-                    guard let enumerator = FileManager.default.enumerator(
-                        at: root, includingPropertiesForKeys: Array(keys),
-                        options: includeHidden ? [] : [.skipsHiddenFiles, .skipsPackageDescendants]
-                    ) else { continue }
-                    for case let url as URL in enumerator {
-                        try Task.checkCancellation()
-                        guard ImageHasher.imageExtensions.contains(url.pathExtension.lowercased()) else { continue }
-                        let values = try? url.resourceValues(forKeys: keys)
-                        guard values?.isRegularFile == true,
-                              let size = values?.fileSize,
-                              let modified = values?.contentModificationDate else { continue }
-                        foundCount += 1
-                        if foundCount % 25 == 0 { progressText = "Found \(foundCount) images…" }
-                        let (w, h) = ImageHasher.pixelSize(of: url)
-                        found.append(ImageRecord(url: url, sizeBytes: Int64(size),
-                                                 modificationDate: modified,
-                                                 captureDate: ImageHasher.captureDate(of: url),
-                                                 pixelWidth: w, pixelHeight: h))
-                    }
-                }
-                // Hash off the main actor.
-                let hashed = await Task.detached(priority: .userInitiated) {
-                    var out: [ImageRecord] = []
-                    for var r in found {
-                        r.sha256 = ImageHasher.sha256(of: r.url) ?? ""
-                        if let h = ImageHasher.dHash(of: r.url) { r.dHash = h; r.hasPerceptualHash = true }
-                        out.append(r)
-                    }
-                    return out
-                }.value
-                try Task.checkCancellation()
-                records = hashed
-                scannedCount = hashed.count
-                progressText = "Grouping duplicates…"
-                groups = Self.group(records: hashed, settings: settings)
-                progressText = "Done — \(hashed.count) images, \(groups.count) duplicate groups."
-                isScanning = false
+                let result = try await Self.analyze(settings: settings) { self.show($0) }
+                records = result.records
+                groups = result.groups
+                foundCount = records.count
+                scannedCount = records.count
+                progressText = "Done — \(records.count) images, \(groups.count) duplicate groups."
+                    + (result.skippedDestination ? " The destination folder was skipped." : "")
             } catch is CancellationError {
-                isScanning = false; progressText = "Scan cancelled."
+                progressText = "Scan cancelled."
             } catch {
-                isScanning = false; errorMessage = error.localizedDescription
+                progressText = ""
+                errorMessage = error.localizedDescription
+            }
+            isScanning = false
+        }
+        task = run
+        return run
+    }
+
+    // MARK: - Progress
+
+    private enum Progress: Sendable {
+        case found(Int)
+        case hashed(Int, of: Int)
+        case grouping
+    }
+
+    private func show(_ progress: Progress) {
+        guard task?.isCancelled != true else { return }   // keep "Cancelling…" on screen
+        switch progress {
+        case .found(let count):
+            foundCount = count
+            progressText = "Found \(count) images…"
+        case .hashed(let count, let total):
+            foundCount = total
+            scannedCount = count
+            progressText = "Hashing \(count) of \(total)…"
+        case .grouping:
+            progressText = "Grouping duplicates…"
+        }
+    }
+
+    // MARK: - Scanning (off the main actor)
+
+    private struct ScanResult: Sendable {
+        var records: [ImageRecord]
+        var groups: [DuplicateGroup]
+        var skippedDestination: Bool
+    }
+
+    /// Walks, hashes and groups. `nonisolated` and `async`, so it runs off the
+    /// main actor while still being cancelled along with the calling task.
+    private nonisolated static func analyze(
+        settings: ScanSettings, report: @escaping @MainActor @Sendable (Progress) -> Void
+    ) async throws -> ScanResult {
+        #if DEBUG
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        #endif
+        var (records, skippedDestination) = try await findImages(settings: settings, report: report)
+
+        for i in records.indices {
+            try Task.checkCancellation()
+            if i % 10 == 0 { await report(.hashed(i, of: records.count)) }
+            autoreleasepool {
+                records[i].sha256 = ImageHasher.sha256(of: records[i].url) ?? ""
+                if let hash = ImageHasher.dHash(of: records[i].url) {
+                    records[i].dHash = hash
+                    records[i].hasPerceptualHash = true
+                }
             }
         }
+
+        try Task.checkCancellation()
+        await report(.grouping)
+        let groups = group(records: records, settings: settings)
+        try Task.checkCancellation()   // `group` stops early when cancelled
+        return ScanResult(records: records, groups: groups, skippedDestination: skippedDestination)
+    }
+
+    /// Every image under the roots, once each even if roots overlap. A
+    /// destination inside a root is skipped, as it holds copies made by this
+    /// app; a destination that is itself a root was chosen on purpose.
+    private nonisolated static func findImages(
+        settings: ScanSettings, report: @MainActor @Sendable (Progress) -> Void
+    ) async throws -> (records: [ImageRecord], skippedDestination: Bool) {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        let destination = settings.destination?.canonicalPath
+        var found: [ImageRecord] = []
+        var seen: Set<String> = []
+        var skippedDestination = false
+
+        for root in settings.roots {
+            guard let enumerator = FileManager.default.enumerator(
+                at: root, includingPropertiesForKeys: Array(keys),
+                options: settings.includeHidden ? [] : [.skipsHiddenFiles, .skipsPackageDescendants]
+            ) else { continue }
+            while let url = enumerator.nextObject() as? URL {
+                try Task.checkCancellation()
+                let values = try? url.resourceValues(forKeys: keys)
+                if values?.isDirectory == true {
+                    if let destination, url.canonicalPath == destination {
+                        enumerator.skipDescendants()
+                        skippedDestination = true
+                    }
+                    continue
+                }
+                guard ImageHasher.imageExtensions.contains(url.pathExtension.lowercased()),
+                      values?.isRegularFile == true,
+                      let size = values?.fileSize,
+                      let modified = values?.contentModificationDate,
+                      seen.insert(url.canonicalPath).inserted else { continue }
+                autoreleasepool {
+                    let (width, height) = ImageHasher.pixelSize(of: url)
+                    found.append(ImageRecord(url: url, sizeBytes: Int64(size), modificationDate: modified,
+                                             captureDate: ImageHasher.captureDate(of: url),
+                                             pixelWidth: width, pixelHeight: height))
+                }
+                if found.count % 25 == 0 { await report(.found(found.count)) }
+            }
+        }
+        return (found, skippedDestination)
     }
 
     // MARK: - Grouping (union-find)
 
-    static func group(records: [ImageRecord], settings: ScanSettings) -> [DuplicateGroup] {
+    nonisolated static func group(records: [ImageRecord], settings: ScanSettings) -> [DuplicateGroup] {
         var parent = Array(0..<records.count)
         func find(_ x: Int) -> Int { parent[x] == x ? x : { parent[x] = find(parent[x]); return parent[x] }() }
         func union(_ a: Int, _ b: Int) { let (ra, rb) = (find(a), find(b)); if ra != rb { parent[rb] = ra } }
@@ -92,6 +172,7 @@ final class Scanner: ObservableObject {
             // 100k+ files add a first-16-bits blocking pass here first.
             let hashed = records.indices.filter { records[$0].hasPerceptualHash }
             for aPos in hashed.indices {
+                if Task.isCancelled { break }
                 for bPos in hashed.indices.dropFirst(aPos + 1) {
                     let a = hashed[aPos], b = hashed[bPos]
                     if ImageHasher.hamming(records[a].dHash, records[b].dHash) <= settings.perceptualThreshold {
