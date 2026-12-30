@@ -207,8 +207,8 @@ struct ContentView: View {
                 Text("\(scanner.records.count) scanned · \(scanner.groups.flatMap(\.culled).count) culled copies will be excluded").foregroundStyle(.secondary)
                 HStack {
                     Button(organizer.isCopying ? "Cancel" : "Copy organized") {
-                        organizer.isCopying ? organizer.cancel()
-                            : organizer.organize(records: scanner.records, groups: scanner.groups, settings: settings)
+                        if organizer.isCopying { organizer.cancel() }
+                        else { organizer.organize(records: scanner.records, groups: scanner.groups, settings: settings) }
                     }.buttonStyle(.borderedProminent).disabled(scanner.records.isEmpty || settings.destination == nil)
                     if organizer.isCopying { ProgressView().controlSize(.small) }
                     Text(organizer.progressText).foregroundStyle(.secondary)

@@ -11,13 +11,13 @@ All work happens on the `acc-claude` branch. Each phase is one or more small com
 
 The alternative was a hand-written empty-state view to keep macOS 13 support. Raising the target is one line and also clears the `NSImage` `Sendable` warnings.
 
-## Phase 2: Add tests
+## Phase 2: Add tests (done)
 
 There is no safety net for an app whose job is handling someone's photos.
 
-- [ ] Add an `ImageOrganizerTests` target
-- [ ] Cover `Scanner.group` (exact, perceptual, both, transitive groups), `DateFolderLayout.folder(for:)`, and `ImageHasher` with images generated in the test
-- [ ] Cover `Organizer.organize` in a temporary folder, including that source files are unchanged. This needs the index location to be injectable so tests never touch the real one
+- [x] Add an `ImageOrganizerTests` target
+- [x] Cover `Scanner.group` (exact, perceptual, both, transitive groups), `DateFolderLayout.folder(for:)`, and `ImageHasher` with images generated in the test
+- [x] Cover `Organizer.organize` in a temporary folder, including that source files are unchanged. This needs the index location to be injectable so tests never touch the real one
 
 ## Phase 3: Fix organizing
 

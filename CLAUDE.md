@@ -10,9 +10,12 @@ macOS SwiftUI app that finds duplicate images across folders and mounted volumes
 swift build                    # debug build
 swift build -c release
 swift run "Image Organizer"    # launches the GUI; the product name has a space, the target is ImageOrganizer
+swift test                     # needs Xcode; Command Line Tools alone lack XCTest
+swift test --filter OrganizerTests                  # one class
+swift test --filter GroupingTests/testFolderLayouts # one test
 ```
 
-There is no test target and no linter config. `Scanner.group`, `DateFolderLayout.folder(for:)` and `ImageHasher` are the parts that can be tested without the UI.
+There is no linter config. Tests must pass a temporary `indexURL` to `Organizer` so they never touch the real library index, and can await the task returned by `organize`.
 
 The README pipes output through `tee` into `logs/`. Use `set -o pipefail` when doing that, or a failed build looks successful. `logs/` is not gitignored.
 

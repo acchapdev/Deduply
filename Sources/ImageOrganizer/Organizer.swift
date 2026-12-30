@@ -13,12 +13,18 @@ final class Organizer: ObservableObject {
     private var task: Task<Void, Never>?
     private let fm = FileManager.default
 
-    static var indexURL: URL {
-        let fm = FileManager.default
-        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+    /// Where the library index is stored. Tests pass a temporary location.
+    let indexURL: URL
+
+    nonisolated static var defaultIndexURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("ImageOrganizer", isDirectory: true)
-        try? fm.createDirectory(at: base, withIntermediateDirectories: true)
-        return base.appendingPathComponent("index.json")
+            .appendingPathComponent("index.json")
+    }
+
+    init(indexURL: URL = Organizer.defaultIndexURL) {
+        self.indexURL = indexURL
+        try? fm.createDirectory(at: indexURL.deletingLastPathComponent(), withIntermediateDirectories: true)
     }
 
     func cancel() { task?.cancel(); isCopying = false }
@@ -26,14 +32,15 @@ final class Organizer: ObservableObject {
     /// Copy-only: sources are never moved or deleted. Culled duplicates are
     /// excluded when `settings.copyKeepersOnly` is on; everything else is
     /// copied into `destination/YYYY/MM/DD/…` by capture (or file) date.
-    func organize(records: [ImageRecord], groups: [DuplicateGroup], settings: ScanSettings) {
-        guard let dest = settings.destination else { errorMessage = "Pick a destination folder first."; return }
+    @discardableResult
+    func organize(records: [ImageRecord], groups: [DuplicateGroup], settings: ScanSettings) -> Task<Void, Never>? {
+        guard let dest = settings.destination else { errorMessage = "Pick a destination folder first."; return nil }
         cancel()
         isCopying = true; copied = 0; skipped = 0; errorMessage = nil
         let culledIDs: Set<UUID> = settings.copyKeepersOnly
             ? Set(groups.flatMap(\.culled).map(\.id)) : []
         let toCopy = records.filter { !culledIDs.contains($0.id) }
-        task = Task {
+        let run = Task {
             do {
                 var entries: [LibraryEntry] = []
                 for record in toCopy {
@@ -56,7 +63,7 @@ final class Organizer: ObservableObject {
                 library = entries.sorted { $0.date > $1.date }
                 saveIndex(entries)
                 // Also drop a searchable copy of the index beside the photos.
-                try? fm.copyItem(at: Self.indexURL, to: dest.appendingPathComponent("index.json"))
+                try? fm.copyItem(at: indexURL, to: dest.appendingPathComponent("index.json"))
                 progressText = "Done — copied \(copied), skipped \(skipped) already-present, \(culledIDs.count) culled duplicates excluded. Sources untouched."
                 isCopying = false
             } catch is CancellationError {
@@ -65,6 +72,8 @@ final class Organizer: ObservableObject {
                 isCopying = false; errorMessage = error.localizedDescription
             }
         }
+        task = run
+        return run
     }
 
     private func uniqueTarget(in folder: URL, for record: ImageRecord) -> URL {
@@ -82,11 +91,11 @@ final class Organizer: ObservableObject {
     }
 
     func saveIndex(_ entries: [LibraryEntry]) {
-        if let data = try? JSONEncoder().encode(entries) { try? data.write(to: Self.indexURL, options: .atomic) }
+        if let data = try? JSONEncoder().encode(entries) { try? data.write(to: indexURL, options: .atomic) }
     }
 
     func loadIndex() {
-        guard let data = try? Data(contentsOf: Self.indexURL),
+        guard let data = try? Data(contentsOf: indexURL),
               let entries = try? JSONDecoder().decode([LibraryEntry].self, from: data) else { return }
         library = entries
     }

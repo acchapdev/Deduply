@@ -8,6 +8,7 @@ let package = Package(
         .executable(name: "Image Organizer", targets: ["ImageOrganizer"])
     ],
     targets: [
-        .executableTarget(name: "ImageOrganizer")
+        .executableTarget(name: "ImageOrganizer"),
+        .testTarget(name: "ImageOrganizerTests", dependencies: ["ImageOrganizer"])
     ]
 )
