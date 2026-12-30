@@ -21,14 +21,19 @@ swift build 2>&1 | tee "logs/build-$(date +%Y%m%d-%H%M%S).log"
 swift run "Image Organizer" 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
 ```
 
-To make a double-clickable app bundle, open the folder in Xcode
-(File → Open… → choose `Package.swift`), run the `Image Organizer` scheme,
-then Product → Archive. A release build can also be made from the CLI:
+### Double-clickable app
+
+Needs [`just`](https://just.systems) (`brew install just`):
 
 ```sh
-set -o pipefail
-swift build -c release 2>&1 | tee "logs/release-$(date +%Y%m%d-%H%M%S).log"
+just app        # builds dist/Image Organizer.app
+just install    # builds it and copies it to /Applications
 ```
+
+The app is signed for the Mac it was built on only; sharing it with others
+needs a Developer ID certificate and notarization. macOS may ask again for
+folder access after a rebuild. To avoid that, sign with your own certificate:
+`just sign_identity="Apple Development" install`.
 
 ## How it works
 

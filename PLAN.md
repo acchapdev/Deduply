@@ -45,3 +45,7 @@ There is no safety net for an app whose job is handling someone's photos.
 - [x] Copy to a temporary name, then rename, so an interrupted copy (such as a dropped NAS connection) can't leave a partial file under the final name
 - [x] Library format filter: "JPG" misses `.jpeg`, and several supported formats are not listed
 - [x] Main buttons looked disabled with the Graphite accent colour; they now have a fixed bright colour
+
+## Phase 6: Double-clickable app (done)
+
+- [x] `just app` and `just install`, with an icon, folder permission messages and local signing

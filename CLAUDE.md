@@ -8,12 +8,15 @@ macOS SwiftUI app that finds duplicate images across folders and mounted volumes
 
 ```sh
 swift build                    # debug build
+just app                       # dist/Image Organizer.app; `just install` copies it to /Applications
 swift build -c release
 swift run "Image Organizer"    # launches the GUI; the product name has a space, the target is ImageOrganizer
 swift test                     # needs Xcode; Command Line Tools alone lack XCTest
 swift test --filter OrganizerTests                  # one class
 swift test --filter GroupingTests/testFolderLayouts # one test
 ```
+
+The app bundle is assembled by the `justfile` from the SwiftPM release build plus `Packaging/`. It has its own bundle ID, so its user defaults (the remembered destination) are separate from those of `swift run`. The library index is shared.
 
 There is no linter config. Tests must pass a temporary `indexURL` to `Organizer` so they never touch the real library index, and can await the task returned by `scan` or `organize`.
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>io.github.acchapdev.image-organizer</string>
+	<key>CFBundleName</key><string>Image Organizer</string>
+	<key>CFBundleDisplayName</key><string>Image Organizer</string>
+	<key>CFBundleExecutable</key><string>Image Organizer</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleShortVersionString</key><string>1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSDesktopFolderUsageDescription</key><string>To scan and copy photos in folders you choose. Originals are never changed.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>To scan and copy photos in folders you choose. Originals are never changed.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>To scan and copy photos in folders you choose. Originals are never changed.</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>To scan and copy photos on network drives you choose. Originals are never changed.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>To scan and copy photos on external drives you choose. Originals are never changed.</string>
+</dict>
+</plist>
