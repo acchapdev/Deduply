@@ -102,7 +102,7 @@ struct ContentView: View {
                 HStack {
                     Button(scanner.isScanning ? "Cancel" : "Scan for duplicates") {
                         if scanner.isScanning { scanner.cancel() } else { scanner.scan(settings: settings) }
-                    }.buttonStyle(.borderedProminent).disabled(settings.roots.isEmpty)
+                    }.buttonStyle(.action).disabled(settings.roots.isEmpty)
                     if scanner.isScanning { ProgressView().controlSize(.small) }
                     Text(scanner.progressText).foregroundStyle(.secondary)
                 }
@@ -209,7 +209,7 @@ struct ContentView: View {
                     Button(organizer.isCopying ? "Cancel" : "Copy organized") {
                         if organizer.isCopying { organizer.cancel() }
                         else { organizer.organize(records: scanner.records, groups: scanner.groups, settings: settings) }
-                    }.buttonStyle(.borderedProminent).disabled(scanner.records.isEmpty || settings.destination == nil)
+                    }.buttonStyle(.action).disabled(scanner.records.isEmpty || settings.destination == nil)
                     if organizer.isCopying { ProgressView().controlSize(.small) }
                     Text(organizer.progressText).foregroundStyle(.secondary)
                 }
