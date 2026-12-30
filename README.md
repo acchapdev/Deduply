@@ -43,9 +43,10 @@ swift build -c release 2>&1 | tee "logs/release-$(date +%Y%m%d-%H%M%S).log"
    keeper per group (or “keep newest / keep largest” for all groups).
 3. **Organize** — Copies keepers + all unique images into
    `destination/YYYY/MM/DD/` (layout is configurable). Name collisions get
-   ` (2)`, ` (3)`…; files already present with the same size are skipped.
-   An `index.json` is written into the destination and into
-   `~/Library/Application Support/ImageOrganizer/`.
+   ` (2)`, ` (3)`…; identical files already present (same SHA-256) are
+   skipped, so re-running is safe. An `index.json` in the destination and
+   one in `~/Library/Application Support/ImageOrganizer/` are updated on
+   every run and keep entries from earlier runs.
 4. **Library** — Search the organized index by filename/path, date range
    and format; click a thumbnail to open it.
 

@@ -19,13 +19,13 @@ There is no safety net for an app whose job is handling someone's photos.
 - [x] Cover `Scanner.group` (exact, perceptual, both, transitive groups), `DateFolderLayout.folder(for:)`, and `ImageHasher` with images generated in the test
 - [x] Cover `Organizer.organize` in a temporary folder, including that source files are unchanged. This needs the index location to be injectable so tests never touch the real one
 
-## Phase 3: Fix organizing
+## Phase 3: Fix organizing (done)
 
-- [ ] Re-running must not create ` (2)` copies. Before picking a new name, check the existing file and its numbered variants; skip when size and SHA-256 both match. Size alone could skip a different photo
-- [ ] Merge each run into the library index instead of replacing it, keyed by destination path. Record skipped files too
-- [ ] Refresh `index.json` in the destination on every run
-- [ ] Save the index for files already copied when a run is cancelled or fails
-- [ ] Report index write failures instead of ignoring them
+- [x] Re-running must not create ` (2)` copies. Before picking a new name, check the existing file and its numbered variants; skip when size and SHA-256 both match. Size alone could skip a different photo
+- [x] Merge each run into the library index instead of replacing it, keyed by destination path. Record skipped files too
+- [x] Refresh `index.json` in the destination on every run
+- [x] Save the index for files already copied when a run is cancelled or fails
+- [x] Report index write failures instead of ignoring them
 
 ## Phase 4: Fix scanning
 
@@ -40,4 +40,5 @@ There is no safety net for an app whose job is handling someone's photos.
 - [ ] Load downsampled thumbnails through ImageIO; full-size images are currently decoded for a 96×72 view
 - [ ] Hash several files at once, with a limit
 - [ ] Speed up perceptual grouping, which compares every pair
+- [ ] Copy to a temporary name, then rename, so an interrupted copy (such as a dropped NAS connection) can't leave a partial file under the final name
 - [ ] Library format filter: "JPG" misses `.jpeg`, and several supported formats are not listed

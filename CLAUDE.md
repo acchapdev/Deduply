@@ -30,15 +30,13 @@ The README pipes output through `tee` into `logs/`. Use `set -o pipefail` when d
 1. **`Scanner.scan`** walks the roots and reads EXIF/size metadata on the main actor, then computes SHA-256 and dHash in one detached task, then calls the static `Scanner.group`.
 2. **`Scanner.group`** unions exact matches (SHA-256) and near matches (dHash Hamming distance ≤ `perceptualThreshold`) in a single union-find. Near matches are therefore transitive: two members of a group can be further apart than the threshold. The perceptual pass is O(n²).
 3. **The Duplicates tab** writes `keeperID` directly into `scanner.groups`. `DuplicateGroup.keeper` falls back to the first member, so `members` order (largest, then path) is the default choice.
-4. **`Organizer.organize`** copies all records except culled ones into `destination/<layout folder>/`, dated by `ImageRecord.bestDate` (EXIF, else modification date), then writes the index.
+4. **`Organizer.organize`** copies all records except culled ones into `destination/<layout folder>/`, dated by `ImageRecord.bestDate` (EXIF, else modification date). An identical file already there (size and SHA-256) is skipped; a different one gets a ` (2)` name. Afterwards, including after a cancel or failure, entries are merged by path into two indexes: the library index (all destinations) and `index.json` in the destination (its own files only). An existing index that can't be decoded is reported and never overwritten.
 5. **The Library tab** reads `organizer.library`, loaded at launch from `~/Library/Application Support/ImageOrganizer/index.json`.
 
 Settings and scan results live only in memory; the index is the only persisted state.
 
 ## Known gaps between the code and its documentation
 
-- The "already present, same size → skip" check in `organize` never fires: `uniqueTarget` only returns paths that don't exist, so re-running makes ` (2)` copies.
-- Each organize run replaces the Application Support index with that run's copies only. The destination's `index.json` is never refreshed, because `copyItem` fails silently when the file exists.
 - Cancelling a scan does not stop the detached hashing task; its result is discarded when it finishes.
 
-`PLAN.md` holds the ordered plan for fixing these and tracks what is done.
+`PLAN.md` holds the ordered plan of remaining work and tracks what is done.

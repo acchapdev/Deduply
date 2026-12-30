@@ -24,79 +24,137 @@ final class Organizer: ObservableObject {
 
     init(indexURL: URL = Organizer.defaultIndexURL) {
         self.indexURL = indexURL
-        try? fm.createDirectory(at: indexURL.deletingLastPathComponent(), withIntermediateDirectories: true)
     }
 
-    func cancel() { task?.cancel(); isCopying = false }
+    /// Stops after the current file. The run itself clears `isCopying` once it
+    /// has saved the index, so a new run can't overlap it.
+    func cancel() { task?.cancel() }
 
     /// Copy-only: sources are never moved or deleted. Culled duplicates are
     /// excluded when `settings.copyKeepersOnly` is on; everything else is
     /// copied into `destination/YYYY/MM/DD/…` by capture (or file) date.
     @discardableResult
     func organize(records: [ImageRecord], groups: [DuplicateGroup], settings: ScanSettings) -> Task<Void, Never>? {
+        guard !isCopying else { return nil }
         guard let dest = settings.destination else { errorMessage = "Pick a destination folder first."; return nil }
-        cancel()
-        isCopying = true; copied = 0; skipped = 0; errorMessage = nil
+        isCopying = true; copied = 0; skipped = 0; errorMessage = nil; progressText = ""
         let culledIDs: Set<UUID> = settings.copyKeepersOnly
             ? Set(groups.flatMap(\.culled).map(\.id)) : []
         let toCopy = records.filter { !culledIDs.contains($0.id) }
         let run = Task {
+            var entries: [LibraryEntry] = []
+            var claimed: Set<String> = []   // destination files already matched to a record in this run
+            var problems: [String] = []
             do {
-                var entries: [LibraryEntry] = []
                 for record in toCopy {
                     try Task.checkCancellation()
                     let folder = dest.appendingPathComponent(settings.layout.folder(for: record.bestDate), isDirectory: true)
-                    try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let target = uniqueTarget(in: folder, for: record)
-                    if fm.fileExists(atPath: target.path) {
-                        // Same name already there: skip if same size (already copied).
-                        let attrs = try? fm.attributesOfItem(atPath: target.path)
-                        if (attrs?[.size] as? NSNumber)?.int64Value == record.sizeBytes {
-                            skipped += 1; continue
-                        }
-                    }
-                    try fm.copyItem(at: record.url, to: target)
-                    copied += 1
-                    entries.append(record.toLibraryEntry(at: target))
-                    if copied % 20 == 0 { progressText = "Copied \(copied) of \(toCopy.count)…" }
+                    let alreadyClaimed = claimed
+                    // File work happens off the main actor.
+                    let placed = try await Task.detached(priority: .userInitiated) {
+                        try Self.place(record, in: folder, claimed: alreadyClaimed)
+                    }.value
+                    claimed.insert(Self.canonicalPath(placed.url))
+                    entries.append(record.toLibraryEntry(at: placed.url))
+                    if placed.wasCopied { copied += 1 } else { skipped += 1 }
+                    if (copied + skipped) % 20 == 0 { progressText = "Processed \(copied + skipped) of \(toCopy.count)…" }
                 }
-                library = entries.sorted { $0.date > $1.date }
-                saveIndex(entries)
-                // Also drop a searchable copy of the index beside the photos.
-                try? fm.copyItem(at: indexURL, to: dest.appendingPathComponent("index.json"))
                 progressText = "Done — copied \(copied), skipped \(skipped) already-present, \(culledIDs.count) culled duplicates excluded. Sources untouched."
-                isCopying = false
             } catch is CancellationError {
-                isCopying = false; progressText = "Copy cancelled — partial results kept, sources untouched."
+                progressText = "Copy cancelled — partial results kept, sources untouched."
             } catch {
-                isCopying = false; errorMessage = error.localizedDescription
+                progressText = "Copy stopped — partial results kept, sources untouched."
+                problems.append(error.localizedDescription)
             }
+            // Also after a cancel or failure, so files already copied are searchable.
+            if !entries.isEmpty { problems += updateIndexes(with: entries, destination: dest) }
+            errorMessage = problems.isEmpty ? nil : problems.joined(separator: "\n")
+            isCopying = false
         }
         task = run
         return run
     }
 
-    private func uniqueTarget(in folder: URL, for record: ImageRecord) -> URL {
-        let name = record.fileName
-        var candidate = folder.appendingPathComponent(name)
-        if !fm.fileExists(atPath: candidate.path) { return candidate }
-        let stem = (name as NSString).deletingPathExtension
-        let ext = (name as NSString).pathExtension
+    // MARK: - Placing files
+
+    /// Copies a record into `folder`, or finds the identical file already there.
+    /// Tries `name`, `name (2)`, `name (3)`…: an identical file is reused, a
+    /// different one is stepped over, and the first free name gets the copy.
+    /// Files in `claimed` belong to another record of this run and are stepped over.
+    private nonisolated static func place(_ record: ImageRecord, in folder: URL,
+                                          claimed: Set<String>) throws -> (url: URL, wasCopied: Bool) {
+        let fm = FileManager.default
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stem = (record.fileName as NSString).deletingPathExtension
+        let ext = (record.fileName as NSString).pathExtension
+        var target = folder.appendingPathComponent(record.fileName)
         var n = 2
-        repeat {
-            candidate = folder.appendingPathComponent(ext.isEmpty ? "\(stem) (\(n))" : "\(stem) (\(n)).\(ext)")
+        while fm.fileExists(atPath: target.path) {
+            if !claimed.contains(canonicalPath(target)), isIdentical(target, to: record) { return (target, false) }
+            target = folder.appendingPathComponent(ext.isEmpty ? "\(stem) (\(n))" : "\(stem) (\(n)).\(ext)")
             n += 1
-        } while fm.fileExists(atPath: candidate.path)
-        return candidate
+        }
+        try fm.copyItem(at: record.url, to: target)
+        return (target, true)
     }
 
-    func saveIndex(_ entries: [LibraryEntry]) {
-        if let data = try? JSONEncoder().encode(entries) { try? data.write(to: indexURL, options: .atomic) }
+    /// Size is only a cheap first check; different photos can share a size.
+    private nonisolated static func isIdentical(_ url: URL, to record: ImageRecord) -> Bool {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        guard !record.sha256.isEmpty,
+              (attributes?[.size] as? NSNumber)?.int64Value == record.sizeBytes else { return false }
+        return ImageHasher.sha256(of: url) == record.sha256
+    }
+
+    /// The path as stored on disk, so names differing only in case compare
+    /// equal on case-insensitive volumes.
+    private nonisolated static func canonicalPath(_ url: URL) -> String {
+        (try? url.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath) ?? url.path
+    }
+
+    // MARK: - Index
+
+    /// Merges entries into the library index and the destination's own
+    /// `index.json`. Returns a message for each index that couldn't be saved.
+    private func updateIndexes(with entries: [LibraryEntry], destination: URL) -> [String] {
+        let destinationIndex = destination.appendingPathComponent("index.json")
+        let root = destination.path.hasSuffix("/") ? destination.path : destination.path + "/"
+        var problems: [String] = []
+        var known: [LibraryEntry] = []
+
+        // An index that exists but can't be read is left alone, not replaced.
+        var writable: [URL] = []
+        for url in [destinationIndex, indexURL] {
+            do {
+                known += try Self.readIndex(url).filter { url == indexURL || $0.url.path.hasPrefix(root) }
+                writable.append(url)
+            } catch {
+                problems.append("Index not updated because the existing file can't be read: \(url.path)")
+            }
+        }
+
+        let byPath = Dictionary((known + entries).map { ($0.url.path, $0) }, uniquingKeysWith: { $1 })
+        library = byPath.values.sorted { $0.date != $1.date ? $0.date > $1.date : $0.url.path < $1.url.path }
+        for url in writable {
+            do {
+                let contents = url == indexURL ? library : library.filter { $0.url.path.hasPrefix(root) }
+                try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try JSONEncoder().encode(contents).write(to: url, options: .atomic)
+            } catch {
+                problems.append("Couldn't save the index at \(url.path): \(error.localizedDescription)")
+            }
+        }
+        return problems
+    }
+
+    /// Empty when there is no index yet; throws when there is one but it can't be read.
+    private static func readIndex(_ url: URL) throws -> [LibraryEntry] {
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        return try JSONDecoder().decode([LibraryEntry].self, from: Data(contentsOf: url))
     }
 
     func loadIndex() {
-        guard let data = try? Data(contentsOf: indexURL),
-              let entries = try? JSONDecoder().decode([LibraryEntry].self, from: data) else { return }
-        library = entries
+        do { library = try Self.readIndex(indexURL) }
+        catch { errorMessage = "Couldn't read the library index at \(indexURL.path): \(error.localizedDescription)" }
     }
 }

@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import ImageOrganizer
 
@@ -57,5 +58,91 @@ final class OrganizerTests: TemporaryFolderTestCase {
         // Same size on purpose: size alone must never cause a skip.
         await organize([try source("x/a.jpg", "one"), try source("y/a.jpg", "two")])
         XCTAssertEqual(try photos(), ["2024/03/07/a.jpg": "one", "2024/03/07/a (2).jpg": "two"])
+    }
+
+    // MARK: Re-running
+
+    func testRerunSkipsFilesAlreadyPresent() async throws {
+        let records = [try source("x/a.jpg", "one"), try source("y/a.jpg", "two")]
+        await organize(records)
+        let first = try photos()
+        let organizer = await organize(records)
+        XCTAssertEqual(try photos(), first)
+        XCTAssertEqual(organizer.copied, 0)
+        XCTAssertEqual(organizer.skipped, 2)
+    }
+
+    func testIdenticalFilesInOneRunAreAllCopiedWhenNotCulling() async throws {
+        let records = [try source("x/a.jpg", "same"), try source("y/a.jpg", "same")]
+        for _ in 1...2 {
+            await organize(records, keepersOnly: false)
+            XCTAssertEqual(try photos(), ["2024/03/07/a.jpg": "same", "2024/03/07/a (2).jpg": "same"])
+        }
+    }
+
+    // MARK: Index
+
+    private func indexedNames(_ url: URL) throws -> [String] {
+        try JSONDecoder().decode([LibraryEntry].self, from: Data(contentsOf: url)).map(\.fileName).sorted()
+    }
+
+    private var destinationIndex: URL { destination.appendingPathComponent("index.json") }
+
+    func testIndexesKeepEarlierRunsWithoutRepeats() async throws {
+        let a = try source("a.jpg", "one"), b = try source("b.jpg", "two")
+        await organize([a])
+        let organizer = await organize([a, b])
+        XCTAssertEqual(try indexedNames(indexURL), ["a.jpg", "b.jpg"])
+        XCTAssertEqual(try indexedNames(destinationIndex), ["a.jpg", "b.jpg"])
+        XCTAssertEqual(organizer.library.count, 2)
+    }
+
+    func testSkippedFilesRestoreALostIndex() async throws {
+        let a = try source("a.jpg", "one")
+        await organize([a])
+        try FileManager.default.removeItem(at: indexURL)
+        try FileManager.default.removeItem(at: destinationIndex)
+        await organize([a])
+        XCTAssertEqual(try indexedNames(indexURL), ["a.jpg"])
+    }
+
+    func testDestinationIndexListsOnlyItsOwnFiles() async throws {
+        await organize([try source("a.jpg", "one")])
+        let other = folder.appendingPathComponent("out2", isDirectory: true)
+        await Organizer(indexURL: indexURL).organize(records: [try source("b.jpg", "two")], groups: [],
+                                                    settings: ScanSettings(destination: other))?.value
+        XCTAssertEqual(try indexedNames(indexURL), ["a.jpg", "b.jpg"])
+        XCTAssertEqual(try indexedNames(other.appendingPathComponent("index.json")), ["b.jpg"])
+    }
+
+    func testFailureStillIndexesFilesAlreadyCopied() async throws {
+        let a = try source("a.jpg", "one"), missing = try source("b.jpg", "two")
+        try FileManager.default.removeItem(at: missing.url)
+        let organizer = await organize([a, missing])
+        XCTAssertNotNil(organizer.errorMessage)
+        XCTAssertFalse(organizer.isCopying)
+        XCTAssertEqual(try indexedNames(indexURL), ["a.jpg"])
+    }
+
+    func testCancelStopsCopyingAndIndexesFilesAlreadyCopied() async throws {
+        let records = try (1...5).map { try source("\($0).jpg", "photo \($0)") }
+        let organizer = Organizer(indexURL: indexURL)
+        let observer = organizer.$copied.sink { if $0 == 1 { organizer.cancel() } }
+        defer { observer.cancel() }
+        await organizer.organize(records: records, groups: [], settings: ScanSettings(destination: destination))?.value
+        XCTAssertFalse(organizer.isCopying)
+        XCTAssertEqual(try photos().count, 1)
+        XCTAssertEqual(try indexedNames(indexURL), ["1.jpg"])
+    }
+
+    func testUnreadableIndexesAreNeverOverwritten() async throws {
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        _ = try write("not ours", to: "out/index.json")
+        _ = try write("damaged", to: "support/index.json")
+        let organizer = await organize([try source("a.jpg", "one")])
+        XCTAssertNotNil(organizer.errorMessage)
+        XCTAssertEqual(try photos().count, 1)
+        XCTAssertEqual(try String(contentsOf: destinationIndex, encoding: .utf8), "not ours")
+        XCTAssertEqual(try String(contentsOf: indexURL, encoding: .utf8), "damaged")
     }
 }
