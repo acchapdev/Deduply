@@ -7,7 +7,7 @@ enum DuplicateMode: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
 }
 
-enum DateFolderLayout: String, CaseIterable, Identifiable {
+enum DateFolderLayout: String, CaseIterable, Identifiable, Codable {
     case yearMonthDay = "YYYY / MM / DD"
     case yearMonth = "YYYY / MM"
     case flat = "YYYY-MM-DD (flat)"

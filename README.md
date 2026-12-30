@@ -5,20 +5,30 @@ per group, then copy everything into one destination organised by capture
 date. **Copy-only: sources are never moved or deleted.** Culled duplicates
 are simply excluded from the copy.
 
-## Build & run (on your Mac)
+## Build & run from the CLI (on your Mac)
 
 Requires macOS 13+ and Xcode / the Swift toolchain (Command Line Tools are
-enough — no Xcode project needed):
+enough — no Xcode project needed). Run these commands from the repository
+root. Logs are saved under `logs/`; `pipefail` ensures that `tee` does not
+hide a failed Swift command.
 
 ```sh
-cd ImageOrganizer
-swift run
+cd ~/dev/Deduply
+mkdir -p logs
+set -o pipefail
+swift package clean
+swift build 2>&1 | tee "logs/build-$(date +%Y%m%d-%H%M%S).log"
+swift run "Image Organizer" 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
 ```
 
 To make a double-clickable app bundle, open the folder in Xcode
 (File → Open… → choose `Package.swift`), run the `Image Organizer` scheme,
-then Product → Archive, or just use `swift run` and add it to Dock via
-`swift build -c release`.
+then Product → Archive. A release build can also be made from the CLI:
+
+```sh
+set -o pipefail
+swift build -c release 2>&1 | tee "logs/release-$(date +%Y%m%d-%H%M%S).log"
+```
 
 ## How it works
 

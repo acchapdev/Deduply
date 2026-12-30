@@ -14,6 +14,7 @@ final class Organizer: ObservableObject {
     private let fm = FileManager.default
 
     static var indexURL: URL {
+        let fm = FileManager.default
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("ImageOrganizer", isDirectory: true)
         try? fm.createDirectory(at: base, withIntermediateDirectories: true)
