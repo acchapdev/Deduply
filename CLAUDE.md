@@ -34,7 +34,8 @@ Settings and scan results live only in memory; the index is the only persisted s
 
 ## Known gaps between the code and its documentation
 
-- The build fails while `Package.swift` targets `.macOS(.v13)`, because `ContentView` uses `ContentUnavailableView` (macOS 14+). It builds with `.v14`.
 - The "already present, same size → skip" check in `organize` never fires: `uniqueTarget` only returns paths that don't exist, so re-running makes ` (2)` copies.
 - Each organize run replaces the Application Support index with that run's copies only. The destination's `index.json` is never refreshed, because `copyItem` fails silently when the file exists.
 - Cancelling a scan does not stop the detached hashing task; its result is discarded when it finishes.
+
+`PLAN.md` holds the ordered plan for fixing these and tracks what is done.

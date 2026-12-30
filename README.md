@@ -7,7 +7,7 @@ are simply excluded from the copy.
 
 ## Build & run from the CLI (on your Mac)
 
-Requires macOS 13+ and Xcode / the Swift toolchain (Command Line Tools are
+Requires macOS 14+ and Xcode / the Swift toolchain (Command Line Tools are
 enough — no Xcode project needed). Run these commands from the repository
 root. Logs are saved under `logs/`; `pipefail` ensures that `tee` does not
 hide a failed Swift command.

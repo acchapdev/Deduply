@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ImageOrganizer",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS(.v14)],
     products: [
         .executable(name: "Image Organizer", targets: ["ImageOrganizer"])
     ],
