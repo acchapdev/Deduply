@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "ImageOrganizer",
+    name: "Deduply",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "Image Organizer", targets: ["ImageOrganizer"])
+        .executable(name: "Deduply", targets: ["Deduply"])
     ],
     targets: [
-        .executableTarget(name: "ImageOrganizer"),
-        .testTarget(name: "ImageOrganizerTests", dependencies: ["ImageOrganizer"])
+        .executableTarget(name: "Deduply"),
+        .testTarget(name: "DeduplyTests", dependencies: ["Deduply"])
     ]
 )

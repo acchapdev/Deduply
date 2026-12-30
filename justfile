@@ -1,4 +1,4 @@
-app := "dist/Image Organizer.app"
+app := "dist/Deduply.app"
 # "-" signs for this Mac only. A certificate name keeps folder permissions across rebuilds.
 sign_identity := "-"
 
@@ -12,14 +12,14 @@ test:
 
 # Run from source, without building the app bundle
 run:
-  swift run "Image Organizer"
+  swift run Deduply
 
 # Build the double-clickable app in dist/
 app:
   swift build -c release
   rm -rf "{{app}}"
   mkdir -p "{{app}}/Contents/MacOS" "{{app}}/Contents/Resources"
-  cp "$(swift build -c release --show-bin-path)/Image Organizer" "{{app}}/Contents/MacOS/"
+  cp "$(swift build -c release --show-bin-path)/Deduply" "{{app}}/Contents/MacOS/"
   cp Packaging/Info.plist "{{app}}/Contents/"
   cp Packaging/AppIcon.icns "{{app}}/Contents/Resources/"
   codesign --force --sign "{{sign_identity}}" "{{app}}"
@@ -28,8 +28,8 @@ app:
 
 # Build the app and copy it to /Applications (quit the app first)
 install: app
-  rm -rf "/Applications/Image Organizer.app"
-  ditto "{{app}}" "/Applications/Image Organizer.app"
+  rm -rf "/Applications/Deduply.app"
+  ditto "{{app}}" "/Applications/Deduply.app"
   @echo "Installed in /Applications"
 
 # Redraw the icon after editing Packaging/make-icon.swift

@@ -1,6 +1,6 @@
 import XCTest
 import ImageIO
-@testable import ImageOrganizer
+@testable import Deduply
 
 final class ImageHasherTests: TemporaryFolderTestCase {
     private func wave(_ x: Double, _ y: Double) -> Double { 0.5 + 0.5 * sin(x * 9 + y * 5) }

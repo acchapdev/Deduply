@@ -1,9 +1,9 @@
 import SwiftUI
 
 @main
-struct ImageOrganizerApp: App {
+struct DeduplyApp: App {
     var body: some Scene {
-        WindowGroup("Image Organizer") {
+        WindowGroup("Deduply") {
             ContentView()
         }
         .windowResizability(.contentSize)

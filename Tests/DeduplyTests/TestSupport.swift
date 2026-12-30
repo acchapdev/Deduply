@@ -2,7 +2,7 @@ import XCTest
 import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
-@testable import ImageOrganizer
+@testable import Deduply
 
 /// A test case with its own temporary folder, removed afterwards.
 class TemporaryFolderTestCase: XCTestCase {
@@ -10,7 +10,7 @@ class TemporaryFolderTestCase: XCTestCase {
 
     override func setUpWithError() throws {
         folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ImageOrganizerTests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("DeduplyTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 

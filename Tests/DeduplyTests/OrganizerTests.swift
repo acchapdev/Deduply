@@ -1,6 +1,6 @@
 import Combine
 import XCTest
-@testable import ImageOrganizer
+@testable import Deduply
 
 @MainActor
 final class OrganizerTests: TemporaryFolderTestCase {
@@ -155,6 +155,24 @@ final class OrganizerTests: TemporaryFolderTestCase {
         XCTAssertFalse(organizer.isCopying)
         XCTAssertEqual(try photos().count, 1)
         XCTAssertEqual(try indexedNames(indexURL), ["1.jpg"])
+    }
+
+    func testIndexFromBeforeTheRenameIsCopiedOnce() async throws {
+        await organize([try source("a.jpg", "one")])
+        let legacy = folder.appendingPathComponent("old/index.json")
+        try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: indexURL, to: legacy)
+
+        let organizer = Organizer(indexURL: indexURL, legacyIndexURL: legacy)
+        organizer.loadIndex()
+        XCTAssertEqual(organizer.library.map(\.fileName), ["a.jpg"])
+        XCTAssertEqual(try indexedNames(indexURL), ["a.jpg"])
+        XCTAssertEqual(try indexedNames(legacy), ["a.jpg"])
+
+        // A newer index is never replaced by the old one.
+        _ = try write("[]", to: "support/index.json")
+        organizer.loadIndex()
+        XCTAssertTrue(organizer.library.isEmpty)
     }
 
     func testUnreadableIndexesAreNeverOverwritten() async throws {

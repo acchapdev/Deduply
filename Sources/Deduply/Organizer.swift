@@ -16,14 +16,21 @@ final class Organizer: ObservableObject {
     /// Where the library index is stored. Tests pass a temporary location.
     let indexURL: URL
 
-    nonisolated static var defaultIndexURL: URL {
+    /// An index from before the app was renamed, copied over on first launch.
+    private let legacyIndexURL: URL?
+
+    nonisolated static var defaultIndexURL: URL { supportIndex(in: "Deduply") }
+    nonisolated static var defaultLegacyIndexURL: URL { supportIndex(in: "ImageOrganizer") }
+
+    private nonisolated static func supportIndex(in folder: String) -> URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("ImageOrganizer", isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true)
             .appendingPathComponent("index.json")
     }
 
-    init(indexURL: URL = Organizer.defaultIndexURL) {
+    init(indexURL: URL = Organizer.defaultIndexURL, legacyIndexURL: URL? = nil) {
         self.indexURL = indexURL
+        self.legacyIndexURL = legacyIndexURL
     }
 
     /// Stops after the current file. The run itself clears `isCopying` once it
@@ -162,8 +169,18 @@ final class Organizer: ObservableObject {
         return try JSONDecoder().decode([LibraryEntry].self, from: Data(contentsOf: url))
     }
 
+    /// Leaves the old file in place, and never replaces a newer index.
+    private func copyLegacyIndexIfNeeded() throws {
+        guard let legacyIndexURL, fm.fileExists(atPath: legacyIndexURL.path),
+              !fm.fileExists(atPath: indexURL.path) else { return }
+        try fm.createDirectory(at: indexURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.copyItem(at: legacyIndexURL, to: indexURL)
+    }
+
     func loadIndex() {
-        do { library = try Self.readIndex(indexURL) }
-        catch { errorMessage = "Couldn't read the library index at \(indexURL.path): \(error.localizedDescription)" }
+        do {
+            try copyLegacyIndexIfNeeded()
+            library = try Self.readIndex(indexURL)
+        } catch { errorMessage = "Couldn't read the library index at \(indexURL.path): \(error.localizedDescription)" }
     }
 }

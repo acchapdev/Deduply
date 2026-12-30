@@ -1,5 +1,5 @@
 import XCTest
-@testable import ImageOrganizer
+@testable import Deduply
 
 final class NearMatchesTests: XCTestCase {
     /// The fast search must give the same groups as comparing every pair.

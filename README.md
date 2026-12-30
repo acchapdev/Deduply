@@ -1,4 +1,4 @@
-# Image Organizer (macOS, SwiftUI)
+# Deduply (macOS, SwiftUI)
 
 Find duplicates across mounted NAS shares and external drives, pick a keeper
 per group, then copy everything into one destination organised by capture
@@ -18,7 +18,7 @@ mkdir -p logs
 set -o pipefail
 swift package clean
 swift build 2>&1 | tee "logs/build-$(date +%Y%m%d-%H%M%S).log"
-swift run "Image Organizer" 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
+swift run Deduply 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
 ```
 
 ### Double-clickable app
@@ -26,7 +26,7 @@ swift run "Image Organizer" 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
 Needs [`just`](https://just.systems) (`brew install just`):
 
 ```sh
-just app        # builds dist/Image Organizer.app
+just app        # builds dist/Deduply.app
 just install    # builds it and copies it to /Applications
 ```
 
@@ -52,7 +52,7 @@ folder access after a rebuild. To avoid that, sign with your own certificate:
    `destination/YYYY/MM/DD/` (layout is configurable). Name collisions get
    ` (2)`, ` (3)`…; identical files already present (same SHA-256) are
    skipped, so re-running is safe. An `index.json` in the destination and
-   one in `~/Library/Application Support/ImageOrganizer/` are updated on
+   one in `~/Library/Application Support/Deduply/` are updated on
    every run and keep entries from earlier runs.
 4. **Library** — Search the organized index by filename/path, date range
    and format; click a thumbnail to open it.

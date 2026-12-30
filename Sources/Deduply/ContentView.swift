@@ -37,7 +37,7 @@ enum AppTab: String, CaseIterable, Identifiable { case scan = "Scan", duplicates
 
 struct ContentView: View {
     @StateObject private var scanner = Scanner()
-    @StateObject private var organizer = Organizer()
+    @StateObject private var organizer = Organizer(legacyIndexURL: Organizer.defaultLegacyIndexURL)
     @State private var settings = ScanSettings()
     @State private var tab: AppTab = .scan
     @State private var searchText = ""
@@ -55,7 +55,7 @@ struct ContentView: View {
             List(AppTab.allCases, selection: $tab) { t in
                 Label(t.rawValue, systemImage: icon(for: t)).tag(t)
             }
-            .navigationTitle("Image Organizer")
+            .navigationTitle("Deduply")
         } detail: {
             switch tab {
             case .scan: scanView
@@ -254,7 +254,7 @@ struct ContentView: View {
             }.padding()
             if filteredLibrary.isEmpty {
                 ContentUnavailableView("No organized images yet", systemImage: "photo.on.rectangle",
-                                       description: Text("Organize a scan first, or reload the index from ~/Library/Application Support/ImageOrganizer/index.json."))
+                                       description: Text("Organize a scan first, or reload the index from ~/Library/Application Support/Deduply/index.json."))
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {

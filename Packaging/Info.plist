@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key><string>io.github.acchapdev.image-organizer</string>
-	<key>CFBundleName</key><string>Image Organizer</string>
-	<key>CFBundleDisplayName</key><string>Image Organizer</string>
-	<key>CFBundleExecutable</key><string>Image Organizer</string>
+	<key>CFBundleIdentifier</key><string>io.github.acchapdev.deduply</string>
+	<key>CFBundleName</key><string>Deduply</string>
+	<key>CFBundleDisplayName</key><string>Deduply</string>
+	<key>CFBundleExecutable</key><string>Deduply</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>

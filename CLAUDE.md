@@ -8,15 +8,17 @@ macOS SwiftUI app that finds duplicate images across folders and mounted volumes
 
 ```sh
 swift build                    # debug build
-just app                       # dist/Image Organizer.app; `just install` copies it to /Applications
+just app                       # dist/Deduply.app; `just install` copies it to /Applications
 swift build -c release
-swift run "Image Organizer"    # launches the GUI; the product name has a space, the target is ImageOrganizer
+swift run Deduply              # launches the GUI
 swift test                     # needs Xcode; Command Line Tools alone lack XCTest
 swift test --filter OrganizerTests                  # one class
 swift test --filter GroupingTests/testFolderLayouts # one test
 ```
 
 The app bundle is assembled by the `justfile` from the SwiftPM release build plus `Packaging/`. It has its own bundle ID, so its user defaults (the remembered destination) are separate from those of `swift run`. The library index is shared.
+
+The app was called "Image Organizer" until it was renamed. `Organizer.loadIndex` copies an index from the old `ImageOrganizer` support folder if there is no new one yet.
 
 There is no linter config. Tests must pass a temporary `indexURL` to `Organizer` so they never touch the real library index, and can await the task returned by `scan` or `organize`.
 
@@ -34,7 +36,7 @@ The README pipes output through `tee` into `logs/`. Use `set -o pipefail` when d
 2. **`Scanner.group`** unions exact matches (SHA-256) and near matches (dHash Hamming distance ≤ `perceptualThreshold`) in a single union-find. Near matches are therefore transitive: two members of a group can be further apart than the threshold. `NearMatches` avoids comparing every pair by only comparing hashes that share a band of bits, for thresholds up to 12; its test checks it against the all-pairs result. Flat images have no dHash (`hasPerceptualHash` is false), so they only match exactly.
 3. **The Duplicates tab** writes `keeperID` directly into `scanner.groups`. `DuplicateGroup.keeper` falls back to the first member, so `members` order (largest, then path) is the default choice.
 4. **`Organizer.organize`** copies all records except culled ones into `destination/<layout folder>/`, dated by `ImageRecord.bestDate` (EXIF, else modification date). An identical file already there (size and SHA-256) is skipped; a different one gets a ` (2)` name. Afterwards, including after a cancel or failure, entries are merged by path into two indexes: the library index (all destinations) and `index.json` in the destination (its own files only). An existing index that can't be decoded is reported and never overwritten.
-5. **The Library tab** reads `organizer.library`, loaded at launch from `~/Library/Application Support/ImageOrganizer/index.json`.
+5. **The Library tab** reads `organizer.library`, loaded at launch from `~/Library/Application Support/Deduply/index.json`.
 
 Scan results and most settings live only in memory. The index files and the last destination (`destinationPath` in user defaults) are the only persisted state. `organize` refuses to run if the destination folder is missing, so an unmounted drive is never recreated as a local folder. Copies go to a hidden `.partial` file first and are then renamed.
 

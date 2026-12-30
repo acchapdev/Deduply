@@ -1,5 +1,5 @@
 import XCTest
-@testable import ImageOrganizer
+@testable import Deduply
 
 @MainActor
 final class GroupingTests: XCTestCase {

@@ -1,6 +1,6 @@
 import Combine
 import XCTest
-@testable import ImageOrganizer
+@testable import Deduply
 
 @MainActor
 final class ScannerTests: TemporaryFolderTestCase {

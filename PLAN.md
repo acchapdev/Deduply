@@ -15,7 +15,7 @@ The alternative was a hand-written empty-state view to keep macOS 13 support. Ra
 
 There is no safety net for an app whose job is handling someone's photos.
 
-- [x] Add an `ImageOrganizerTests` target
+- [x] Add an `DeduplyTests` target
 - [x] Cover `Scanner.group` (exact, perceptual, both, transitive groups), `DateFolderLayout.folder(for:)`, and `ImageHasher` with images generated in the test
 - [x] Cover `Organizer.organize` in a temporary folder, including that source files are unchanged. This needs the index location to be injectable so tests never touch the real one
 
@@ -49,3 +49,4 @@ There is no safety net for an app whose job is handling someone's photos.
 ## Phase 6: Double-clickable app (done)
 
 - [x] `just app` and `just install`, with an icon, folder permission messages and local signing
+- [x] Rename from "Image Organizer" to Deduply, copying the existing library index to the new location
