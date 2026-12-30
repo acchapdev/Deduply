@@ -1,0 +1,169 @@
+Building for debugging...
+[Planning deferred tasks]
+[19 / 24]
+[20 / 25] Image Organizer-product
+[31 / 99]
+[37 / 99]
+[42 / 99]
+[44 / 99]
+[50 / 99]
+[53 / 99]
+[61 / 99]
+[64 / 99]
+[66 / 99]
+[67 / 99]
+[80 / 99]
+[84 / 99]
+[86 / 99]
+[94 / 99] Image Organizer-product
+[95 / 99] Image Organizer-product
+error: SwiftCompile normal arm64 /Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift failed with a nonzero exit code. Command line:     cd /Users/acchapm1/dev
+    builtin-SwiftPerFileCompile ContentView.swift
+/Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift:24:32: [1;33mwarning: [1;39mconformance of 'NSImage' to 'Sendable' is only available in macOS 14.0 or newer[0;0m
+ [0;36m13 |[0;0m }
+ [0;36m14 |[0;0m 
+ [0;36m15 |[0;0m private struct Thumbnail: View {
+    [0;36m|[0;0m                `- [1;39mnote: [1;39madd '@available' attribute to enclosing struct[0;0m
+ [0;36m16 |[0;0m     let url: URL
+ [0;36m17 |[0;0m     @State private var image: NSImage?
+ [0;36m18 |[0;0m     var body: some View {
+    [0;36m|[0;0m         `- [1;39mnote: [1;39madd '@available' attribute to enclosing property[0;0m
+ [0;36m19 |[0;0m         Group {
+ [0;36m20 |[0;0m             if let image { Image(nsImage: image).resizable().scaledToFill() }
+    [0;36m:[0;0m
+ [0;36m22 |[0;0m         }
+ [0;36m23 |[0;0m         .task(id: url) {
+ [0;36m24 |[0;0m             let loaded = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
+    [0;36m|[0;0m                                |- [1;33mwarning: [1;39mconformance of 'NSImage' to 'Sendable' is only available in macOS 14.0 or newer[0;0m
+    [0;36m|[0;0m                                `- [1;39mnote: [1;39madd 'if #available' version check[0;0m
+ [0;36m25 |[0;0m             image = loaded
+ [0;36m26 |[0;0m         }
+
+/Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift:24:37: [1;33mwarning: [1;39mconformance of 'NSImage' to 'Sendable' is only available in macOS 14.0 or newer[0;0m
+ [0;36m13 |[0;0m }
+ [0;36m14 |[0;0m 
+ [0;36m15 |[0;0m private struct Thumbnail: View {
+    [0;36m|[0;0m                `- [1;39mnote: [1;39madd '@available' attribute to enclosing struct[0;0m
+ [0;36m16 |[0;0m     let url: URL
+ [0;36m17 |[0;0m     @State private var image: NSImage?
+ [0;36m18 |[0;0m     var body: some View {
+    [0;36m|[0;0m         `- [1;39mnote: [1;39madd '@available' attribute to enclosing property[0;0m
+ [0;36m19 |[0;0m         Group {
+ [0;36m20 |[0;0m             if let image { Image(nsImage: image).resizable().scaledToFill() }
+    [0;36m:[0;0m
+ [0;36m22 |[0;0m         }
+ [0;36m23 |[0;0m         .task(id: url) {
+ [0;36m24 |[0;0m             let loaded = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
+    [0;36m|[0;0m                                     |- [1;33mwarning: [1;39mconformance of 'NSImage' to 'Sendable' is only available in macOS 14.0 or newer[0;0m
+    [0;36m|[0;0m                                     `- [1;39mnote: [1;39madd 'if #available' version check[0;0m
+ [0;36m25 |[0;0m             image = loaded
+ [0;36m26 |[0;0m         }
+
+/Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift:24:95: [1;33mwarning: [1;39mconformance of 'NSImage' to 'Sendable' is only available in macOS 14.0 or newer[0;0m
+ [0;36m13 |[0;0m }
+ [0;36m14 |[0;0m 
+ [0;36m15 |[0;0m private struct Thumbnail: View {
+    [0;36m|[0;0m                `- [1;39mnote: [1;39madd '@available' attribute to enclosing struct[0;0m
+ [0;36m16 |[0;0m     let url: URL
+ [0;36m17 |[0;0m     @State private var image: NSImage?
+ [0;36m18 |[0;0m     var body: some View {
+    [0;36m|[0;0m         `- [1;39mnote: [1;39madd '@available' attribute to enclosing property[0;0m
+ [0;36m19 |[0;0m         Group {
+ [0;36m20 |[0;0m             if let image { Image(nsImage: image).resizable().scaledToFill() }
+    [0;36m:[0;0m
+ [0;36m22 |[0;0m         }
+ [0;36m23 |[0;0m         .task(id: url) {
+ [0;36m24 |[0;0m             let loaded = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
+    [0;36m|[0;0m                                                                                               |- [1;33mwarning: [1;39mconformance of 'NSImage' to 'Sendable' is only available in macOS 14.0 or newer[0;0m
+    [0;36m|[0;0m                                                                                               `- [1;39mnote: [1;39madd 'if #available' version check[0;0m
+ [0;36m25 |[0;0m             image = loaded
+ [0;36m26 |[0;0m         }
+
+/Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift:127:17: [1;31merror: [1;39m'ContentUnavailableView' is only available in macOS 14.0 or newer[0;0m
+ [0;36m30 |[0;0m enum AppTab: String, CaseIterable, Identifiable { case scan = "Scan", duplicates = "Duplicates", organize = "Organize", library = "Library"; var id: String { rawValue } }
+ [0;36m31 |[0;0m 
+ [0;36m32 |[0;0m struct ContentView: View {
+    [0;36m|[0;0m        `- [1;39mnote: [1;39madd '@available' attribute to enclosing struct[0;0m
+ [0;36m33 |[0;0m     @StateObject private var scanner = Scanner()
+ [0;36m34 |[0;0m     @StateObject private var organizer = Organizer()
+    [0;36m:[0;0m
+[0;36m122 |[0;0m     // MARK: Duplicates
+[0;36m123 |[0;0m 
+[0;36m124 |[0;0m     var duplicatesView: some View {
+    [0;36m|[0;0m         `- [1;39mnote: [1;39madd '@available' attribute to enclosing property[0;0m
+[0;36m125 |[0;0m         Group {
+[0;36m126 |[0;0m             if scanner.groups.isEmpty {
+[0;36m127 |[0;0m                 ContentUnavailableView("No duplicates yet", systemImage: "rectangle.duplicate",
+    [0;36m|[0;0m                 |- [1;31merror: [1;39m'ContentUnavailableView' is only available in macOS 14.0 or newer[0;0m
+    [0;36m|[0;0m                 `- [1;39mnote: [1;39madd 'if #available' version check[0;0m
+[0;36m128 |[0;0m                                        description: Text("Run a scan first."))
+[0;36m129 |[0;0m             } else {
+
+/Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift:127:17: [1;31merror: [1;39m'init(_:systemImage:description:)' is only available in macOS 14.0 or newer[0;0m
+ [0;36m30 |[0;0m enum AppTab: String, CaseIterable, Identifiable { case scan = "Scan", duplicates = "Duplicates", organize = "Organize", library = "Library"; var id: String { rawValue } }
+ [0;36m31 |[0;0m 
+ [0;36m32 |[0;0m struct ContentView: View {
+    [0;36m|[0;0m        `- [1;39mnote: [1;39madd '@available' attribute to enclosing struct[0;0m
+ [0;36m33 |[0;0m     @StateObject private var scanner = Scanner()
+ [0;36m34 |[0;0m     @StateObject private var organizer = Organizer()
+    [0;36m:[0;0m
+[0;36m122 |[0;0m     // MARK: Duplicates
+[0;36m123 |[0;0m 
+[0;36m124 |[0;0m     var duplicatesView: some View {
+    [0;36m|[0;0m         `- [1;39mnote: [1;39madd '@available' attribute to enclosing property[0;0m
+[0;36m125 |[0;0m         Group {
+[0;36m126 |[0;0m             if scanner.groups.isEmpty {
+[0;36m127 |[0;0m                 ContentUnavailableView("No duplicates yet", systemImage: "rectangle.duplicate",
+    [0;36m|[0;0m                 |- [1;31merror: [1;39m'init(_:systemImage:description:)' is only available in macOS 14.0 or newer[0;0m
+    [0;36m|[0;0m                 `- [1;39mnote: [1;39madd 'if #available' version check[0;0m
+[0;36m128 |[0;0m                                        description: Text("Run a scan first."))
+[0;36m129 |[0;0m             } else {
+
+/Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift:244:17: [1;31merror: [1;39m'ContentUnavailableView' is only available in macOS 14.0 or newer[0;0m
+ [0;36m30 |[0;0m enum AppTab: String, CaseIterable, Identifiable { case scan = "Scan", duplicates = "Duplicates", organize = "Organize", library = "Library"; var id: String { rawValue } }
+ [0;36m31 |[0;0m 
+ [0;36m32 |[0;0m struct ContentView: View {
+    [0;36m|[0;0m        `- [1;39mnote: [1;39madd '@available' attribute to enclosing struct[0;0m
+ [0;36m33 |[0;0m     @StateObject private var scanner = Scanner()
+ [0;36m34 |[0;0m     @StateObject private var organizer = Organizer()
+    [0;36m:[0;0m
+[0;36m230 |[0;0m     }
+[0;36m231 |[0;0m 
+[0;36m232 |[0;0m     var libraryView: some View {
+    [0;36m|[0;0m         `- [1;39mnote: [1;39madd '@available' attribute to enclosing property[0;0m
+[0;36m233 |[0;0m         VStack {
+[0;36m234 |[0;0m             HStack {
+    [0;36m:[0;0m
+[0;36m242 |[0;0m             }.padding()
+[0;36m243 |[0;0m             if filteredLibrary.isEmpty {
+[0;36m244 |[0;0m                 ContentUnavailableView("No organized images yet", systemImage: "photo.on.rectangle",
+    [0;36m|[0;0m                 |- [1;31merror: [1;39m'ContentUnavailableView' is only available in macOS 14.0 or newer[0;0m
+    [0;36m|[0;0m                 `- [1;39mnote: [1;39madd 'if #available' version check[0;0m
+[0;36m245 |[0;0m                                        description: Text("Organize a scan first, or reload the index from ~/Library/Application Support/ImageOrganizer/index.json."))
+[0;36m246 |[0;0m             } else {
+
+/Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift:244:17: [1;31merror: [1;39m'init(_:systemImage:description:)' is only available in macOS 14.0 or newer[0;0m
+ [0;36m30 |[0;0m enum AppTab: String, CaseIterable, Identifiable { case scan = "Scan", duplicates = "Duplicates", organize = "Organize", library = "Library"; var id: String { rawValue } }
+ [0;36m31 |[0;0m 
+ [0;36m32 |[0;0m struct ContentView: View {
+    [0;36m|[0;0m        `- [1;39mnote: [1;39madd '@available' attribute to enclosing struct[0;0m
+ [0;36m33 |[0;0m     @StateObject private var scanner = Scanner()
+ [0;36m34 |[0;0m     @StateObject private var organizer = Organizer()
+    [0;36m:[0;0m
+[0;36m230 |[0;0m     }
+[0;36m231 |[0;0m 
+[0;36m232 |[0;0m     var libraryView: some View {
+    [0;36m|[0;0m         `- [1;39mnote: [1;39madd '@available' attribute to enclosing property[0;0m
+[0;36m233 |[0;0m         VStack {
+[0;36m234 |[0;0m             HStack {
+    [0;36m:[0;0m
+[0;36m242 |[0;0m             }.padding()
+[0;36m243 |[0;0m             if filteredLibrary.isEmpty {
+[0;36m244 |[0;0m                 ContentUnavailableView("No organized images yet", systemImage: "photo.on.rectangle",
+    [0;36m|[0;0m                 |- [1;31merror: [1;39m'init(_:systemImage:description:)' is only available in macOS 14.0 or newer[0;0m
+    [0;36m|[0;0m                 `- [1;39mnote: [1;39madd 'if #available' version check[0;0m
+[0;36m245 |[0;0m                                        description: Text("Organize a scan first, or reload the index from ~/Library/Application Support/ImageOrganizer/index.json."))
+[0;36m246 |[0;0m             } else {
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c -primary-file /Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ContentView.swift /Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ImageHasher.swift /Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/ImageOrganizerApp.swift /Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/Models.swift /Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/Organizer.swift /Users/acchapm1/dev/Deduply-test/Sources/ImageOrganizer/Scanner.swift -emit-dependencies-path /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ContentView.d -emit-const-values-path /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ContentView.swiftconstvalues -emit-reference-dependencies-path /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ContentView.swiftdeps -serialize-diagnostics-path /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ContentView.dia -target arm64-apple-macos13.0 -disable-cross-import-overlay-search -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libFoundationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#FoundationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libObservationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#ObservationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libPreviewsMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#PreviewsMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#SwiftUIMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ImageOrganizer-dependencies-1.json -Xllvm -aarch64-use-tbi -enable-objc-interop -stack-check -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -I /Users/acchapm1/dev/Deduply-test/.build/out/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/acchapm1/dev/Deduply-test/.build/out/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -module-cache-path /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/SwiftExplicitPrecompiledModules -color-diagnostics -Xcc -fcolor-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=4 -swift-version 5 -Onone -D SWIFT_PACKAGE -D DEBUG -D Xcode -serialize-debugging-options -enable-experimental-feature DebugDescriptionMacro -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/acchapm1/dev/Deduply-test/.build/out/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/acchapm1/dev -enable-anonymous-context-mangled-names -file-compilation-dir /Users/acchapm1/dev -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc /Users/acchapm1/dev/Deduply-test/.build/out/SDKStatCaches.noindex/macosx27.3-26C57-a0facfad118c1a7a18f0aad9463f654960bbb079a850423d2fe444141f48ebf6.sdkstatcache -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -Xcc -I/Users/acchapm1/dev/Deduply-test/.build/out/Products/Debug/include -Xcc -I/Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/DerivedSources-normal/arm64 -Xcc -I/Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/DerivedSources/arm64 -Xcc -I/Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/DerivedSources -Xcc -DSWIFT_PACKAGE -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name ImageOrganizer -package-name deduply_test -const-gather-protocols-file /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/Image\ Organizer_const_extract_protocols.json -disable-clang-spi -clang-target arm64-apple-macos27.3 -target-sdk-version 27.3 -target-sdk-name macosx27.3 -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -parse-as-library -o /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ContentView.o -debug-module-path /Users/acchapm1/dev/Deduply-test/.build/out/Intermediates.noindex/ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ImageOrganizer.swiftmodule -index-unit-output-path /ImageOrganizer.build/Debug/Image\ Organizer-p.build/Objects-normal/arm64/ContentView.o -index-store-path /Users/acchapm1/dev/Deduply-test/.build/out -index-system-modules
+error: Build failed
