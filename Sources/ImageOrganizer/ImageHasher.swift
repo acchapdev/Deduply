@@ -45,6 +45,18 @@ enum ImageHasher {
         return (w, h)
     }
 
+    /// A small, correctly rotated version, without decoding the full image
+    /// where the format allows it.
+    static func thumbnail(of url: URL, maxPixelSize: Int) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+
     /// 64-bit difference hash (dHash): resize to 9x8 grayscale, compare each
     /// pixel with its right neighbour. Resized/ recompressed / slightly
     /// cropped copies hash closely; different photos usually do not.

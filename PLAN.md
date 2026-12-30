@@ -36,11 +36,12 @@ There is no safety net for an app whose job is handling someone's photos.
 - [x] Skip the destination folder when it sits inside a scanned folder
 - [x] Overlapping folders listed the same file twice, as a duplicate of itself
 
-## Phase 5: Speed and polish
+## Phase 5: Speed and polish (done)
 
-- [ ] Load downsampled thumbnails through ImageIO; full-size images are currently decoded for a 96×72 view
-- [ ] Hash several files at once, with a limit
-- [ ] Speed up perceptual grouping, which compares every pair
-- [ ] Remember the destination between launches. It is only skipped during a scan if it was chosen first
-- [ ] Copy to a temporary name, then rename, so an interrupted copy (such as a dropped NAS connection) can't leave a partial file under the final name
-- [ ] Library format filter: "JPG" misses `.jpeg`, and several supported formats are not listed
+- [x] Load downsampled thumbnails through ImageIO; full-size images are currently decoded for a 96×72 view
+- [x] Hash several files at once, with a limit
+- [x] Speed up perceptual grouping, which compares every pair
+- [x] Remember the destination between launches. It is only skipped during a scan if it was chosen first
+- [x] Copy to a temporary name, then rename, so an interrupted copy (such as a dropped NAS connection) can't leave a partial file under the final name
+- [x] Library format filter: "JPG" misses `.jpeg`, and several supported formats are not listed
+- [x] Main buttons looked disabled with the Graphite accent colour; they now have a fixed bright colour

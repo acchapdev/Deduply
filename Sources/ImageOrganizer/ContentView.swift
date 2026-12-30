@@ -14,16 +14,22 @@ struct LocalImageView: View {
 
 private struct Thumbnail: View {
     let url: URL
-    @State private var image: NSImage?
+    @State private var image: CGImage?
     var body: some View {
         Group {
-            if let image { Image(nsImage: image).resizable().scaledToFill() }
+            if let image { Image(decorative: image, scale: 1).resizable().scaledToFill() }
             else { ZStack { Color.gray.opacity(0.15); Image(systemName: "photo").foregroundStyle(.secondary) } }
         }
         .task(id: url) {
-            let loaded = await Task.detached(priority: .utility) { NSImage(contentsOf: url) }.value
-            image = loaded
+            image = await Self.load(url)
         }
+    }
+
+    /// `nonisolated async`, so decoding stays off the main actor.
+    private nonisolated static func load(_ url: URL) async -> CGImage? {
+        if Task.isCancelled { return nil }   // scrolled away before it started
+        // Fills 96×72 points on a Retina display, portrait photos included.
+        return ImageHasher.thumbnail(of: url, maxPixelSize: 288)
     }
 }
 
@@ -38,6 +44,7 @@ struct ContentView: View {
     @State private var fromDate: Date? = nil
     @State private var toDate: Date? = nil
     @State private var formatFilter = "All"
+    @AppStorage("destinationPath") private var savedDestination = ""
 
     let dateFmt: DateFormatter = {
         let f = DateFormatter(); f.dateStyle = .medium; f.timeStyle = .short; return f
@@ -58,7 +65,12 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 600)
-        .onAppear { organizer.loadIndex() }
+        .onAppear {
+            organizer.loadIndex()
+            if settings.destination == nil, !savedDestination.isEmpty {
+                settings.destination = URL(fileURLWithPath: savedDestination, isDirectory: true)
+            }
+        }
     }
 
     func icon(for t: AppTab) -> String {
@@ -198,7 +210,7 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                 HStack {
                     Text(settings.destination?.path ?? "No destination chosen")
-                    Button("Choose destination…") { pickFolder { settings.destination = $0 } }
+                    Button("Choose destination…") { pickFolder { settings.destination = $0; savedDestination = $0.path } }
                 }
                 Picker("Folder layout", selection: $settings.layout) {
                     ForEach(DateFolderLayout.allCases) { Text($0.rawValue).tag($0) }
@@ -225,7 +237,7 @@ struct ContentView: View {
             (searchText.isEmpty || e.fileName.localizedCaseInsensitiveContains(searchText) || e.url.path.localizedCaseInsensitiveContains(searchText))
                 && (fromDate.map { e.date >= $0 } ?? true)
                 && (toDate.map { e.date <= $0 } ?? true)
-                && (formatFilter == "All" || e.url.pathExtension.lowercased() == formatFilter.lowercased())
+                && (formatFilter == "All" || e.format == formatFilter)
         }
     }
 
@@ -236,7 +248,7 @@ struct ContentView: View {
                 DatePicker("From", selection: Binding(get: { fromDate ?? .distantPast }, set: { fromDate = $0 == .distantPast ? nil : $0 }), displayedComponents: .date)
                 DatePicker("To", selection: Binding(get: { toDate ?? .distantFuture }, set: { toDate = $0 == .distantFuture ? nil : $0 }), displayedComponents: .date)
                 Picker("Format", selection: $formatFilter) {
-                    Text("All").tag("All"); ForEach(["jpg", "png", "heic", "tif", "webp", "dng", "cr2"], id: \.self) { Text($0.uppercased()).tag($0) }
+                    Text("All").tag("All"); ForEach(Set(organizer.library.map(\.format)).sorted(), id: \.self) { Text($0.uppercased()).tag($0) }
                 }
                 Button("Reload index") { organizer.loadIndex() }
             }.padding()

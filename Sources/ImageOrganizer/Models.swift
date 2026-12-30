@@ -89,6 +89,15 @@ struct LibraryEntry: Identifiable, Codable {
     var pixelHeight: Int
     var sha256: String
     var dHash: UInt64
+
+    /// Lowercase file extension, with alternative spellings merged.
+    var format: String {
+        switch url.pathExtension.lowercased() {
+        case "jpeg": return "jpg"
+        case "tiff": return "tif"
+        case let other: return other
+        }
+    }
 }
 
 extension ImageRecord {

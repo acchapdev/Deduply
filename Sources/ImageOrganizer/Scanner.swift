@@ -89,23 +89,46 @@ final class Scanner: ObservableObject {
         #endif
         var (records, skippedDestination) = try await findImages(settings: settings, report: report)
 
-        for i in records.indices {
-            try Task.checkCancellation()
-            if i % 10 == 0 { await report(.hashed(i, of: records.count)) }
-            autoreleasepool {
-                records[i].sha256 = ImageHasher.sha256(of: records[i].url) ?? ""
-                if let hash = ImageHasher.dHash(of: records[i].url) {
-                    records[i].dHash = hash
-                    records[i].hasPerceptualHash = true
-                }
-            }
-        }
-
+        try await hash(&records, report: report)
         try Task.checkCancellation()
         await report(.grouping)
         let groups = group(records: records, settings: settings)
         try Task.checkCancellation()   // `group` stops early when cancelled
         return ScanResult(records: records, groups: groups, skippedDestination: skippedDestination)
+    }
+
+    /// Fills in both hashes, a few files at a time. The limit keeps memory in
+    /// check (each photo is decoded in full) and avoids flooding a NAS.
+    private nonisolated static func hash(
+        _ records: inout [ImageRecord], report: @MainActor @Sendable (Progress) -> Void
+    ) async throws {
+        let maxConcurrent = 4
+        let urls = records.map(\.url)
+        await report(.hashed(0, of: urls.count))
+        try await withThrowingTaskGroup(of: (index: Int, sha256: String?, dHash: UInt64?).self) { group in
+            var next = 0
+            func startNext() {
+                guard next < urls.count else { return }
+                let index = next, url = urls[next]
+                next += 1
+                group.addTask {
+                    try Task.checkCancellation()
+                    return autoreleasepool { (index, ImageHasher.sha256(of: url), ImageHasher.dHash(of: url)) }
+                }
+            }
+            for _ in 0..<maxConcurrent { startNext() }
+            var done = 0
+            while let result = try await group.next() {
+                records[result.index].sha256 = result.sha256 ?? ""
+                if let dHash = result.dHash {
+                    records[result.index].dHash = dHash
+                    records[result.index].hasPerceptualHash = true
+                }
+                done += 1
+                if done % 10 == 0 { await report(.hashed(done, of: urls.count)) }
+                startNext()
+            }
+        }
     }
 
     /// Every image under the roots, once each even if roots overlap. A
@@ -155,34 +178,22 @@ final class Scanner: ObservableObject {
     // MARK: - Grouping (union-find)
 
     nonisolated static func group(records: [ImageRecord], settings: ScanSettings) -> [DuplicateGroup] {
-        var parent = Array(0..<records.count)
-        func find(_ x: Int) -> Int { parent[x] == x ? x : { parent[x] = find(parent[x]); return parent[x] }() }
-        func union(_ a: Int, _ b: Int) { let (ra, rb) = (find(a), find(b)); if ra != rb { parent[rb] = ra } }
-
-        var exactPairs = Set<[Int]>()
+        var sets = UnionFind(count: records.count)
         if settings.mode != .perceptual {
-            var byHash: [String: [Int]] = [:]
-            for (i, r) in records.enumerated() where !r.sha256.isEmpty { byHash[r.sha256, default: []].append(i) }
-            for indices in byHash.values where indices.count > 1 {
-                for j in indices.dropFirst() { union(indices[0], j); exactPairs.insert([indices[0], j].sorted()) }
+            var firstIndex: [String: Int] = [:]
+            for (i, record) in records.enumerated() where !record.sha256.isEmpty {
+                if let first = firstIndex[record.sha256] { sets.union(first, i) }
+                else { firstIndex[record.sha256] = i }
             }
         }
         if settings.mode != .exact {
-            // O(n²) Hamming comparison — fine for thousands of photos; for
-            // 100k+ files add a first-16-bits blocking pass here first.
             let hashed = records.indices.filter { records[$0].hasPerceptualHash }
-            for aPos in hashed.indices {
-                if Task.isCancelled { break }
-                for bPos in hashed.indices.dropFirst(aPos + 1) {
-                    let a = hashed[aPos], b = hashed[bPos]
-                    if ImageHasher.hamming(records[a].dHash, records[b].dHash) <= settings.perceptualThreshold {
-                        union(a, b)
-                    }
-                }
+            NearMatches.forEach(in: hashed.map { records[$0].dHash }, threshold: settings.perceptualThreshold) {
+                sets.union(hashed[$0], hashed[$1])
             }
         }
         var buckets: [Int: [ImageRecord]] = [:]
-        for (i, r) in records.enumerated() { buckets[find(i), default: []].append(r) }
+        for (i, r) in records.enumerated() { buckets[sets.find(i), default: []].append(r) }
         return buckets.values.filter { $0.count > 1 }.map { members in
             let sorted = members.sorted { // keeper suggestion: largest, then earliest path
                 $0.sizeBytes != $1.sizeBytes ? $0.sizeBytes > $1.sizeBytes : $0.path < $1.path

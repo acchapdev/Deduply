@@ -37,7 +37,8 @@ swift build -c release 2>&1 | tee "logs/release-$(date +%Y%m%d-%H%M%S).log"
    The app walks them recursively, reads EXIF capture dates (falling back
    to file modification date), computes a SHA-256 and a 64-bit perceptual
    difference hash (dHash) for every image. A destination folder inside a
-   scanned folder is skipped if it was chosen before scanning.
+   scanned folder is skipped if it was chosen before scanning. The last
+   destination is remembered between launches.
 2. **Duplicates** — Switchable modes: exact (SHA-256), near-duplicates
    (dHash Hamming distance ≤ tolerance, default 6), or both. Each group
    shows thumbnails plus path, date, size, dimensions and hashes. Pick a
@@ -55,8 +56,8 @@ swift build -c release 2>&1 | tee "logs/release-$(date +%Y%m%d-%H%M%S).log"
 
 - Remote access is via mounted volumes (`/Volumes`), not a built-in SMB
   client — mount the NAS in Finder first. This covers SMB, NFS and AFP.
-- Perceptual grouping is O(n²) Hamming comparisons; fine for thousands of
-  photos. For 100k+ files, add a blocking pass in `Scanner.group`.
+- Near-duplicate grouping is fast up to a tolerance of 12 bits. Above that it
+  compares every pair: a second or two for 100k photos, more beyond that.
 - RAW files are hashed and date-stamped, but dHash thumbnails depend on
   macOS being able to render them (Quick Look / ImageIO); if a RAW has no
   perceptual hash it can still match exactly.

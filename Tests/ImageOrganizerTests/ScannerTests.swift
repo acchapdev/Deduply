@@ -25,6 +25,13 @@ final class ScannerTests: TemporaryFolderTestCase {
         XCTAssertEqual(Set(scanner.groups[0].members.map(\.fileName)), ["a.jpg", "b.JPG"])
     }
 
+    func testEachFileGetsItsOwnHashes() async throws {
+        for i in 1...50 { _ = try write("photo \(i)", to: "\(i).jpg") }
+        _ = await scan(ScanSettings(roots: [folder]))
+        XCTAssertEqual(scanner.records.count, 50)
+        for record in scanner.records { XCTAssertEqual(record.sha256, ImageHasher.sha256(of: record.url)) }
+    }
+
     func testIncludesHiddenFilesWhenAsked() async throws {
         _ = try write("x", to: ".hidden.jpg")
         let names = await scan(ScanSettings(roots: [folder], includeHidden: true))

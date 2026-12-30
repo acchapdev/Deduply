@@ -28,12 +28,14 @@ The README pipes output through `tee` into `logs/`. Use `set -o pipefail` when d
 `ContentView` owns everything: two `@MainActor` `ObservableObject`s (`Scanner`, `Organizer`) and one `ScanSettings` value, which is passed into each operation. Scanner and Organizer do not know about each other; `ContentView` hands `scanner.records` and `scanner.groups` to `organizer.organize`.
 
 1. **`Scanner.scan`** starts a task that calls `Scanner.analyze`, which is `nonisolated async` so the walk, EXIF reads, hashing and grouping all run off the main actor and are cancelled with the task. It reports progress back through a `@MainActor` closure. A destination inside a scanned folder is skipped, and each file is recorded once even if folders overlap.
-2. **`Scanner.group`** unions exact matches (SHA-256) and near matches (dHash Hamming distance ≤ `perceptualThreshold`) in a single union-find. Near matches are therefore transitive: two members of a group can be further apart than the threshold. The perceptual pass is O(n²). Flat images have no dHash (`hasPerceptualHash` is false), so they only match exactly.
+2. **`Scanner.group`** unions exact matches (SHA-256) and near matches (dHash Hamming distance ≤ `perceptualThreshold`) in a single union-find. Near matches are therefore transitive: two members of a group can be further apart than the threshold. `NearMatches` avoids comparing every pair by only comparing hashes that share a band of bits, for thresholds up to 12; its test checks it against the all-pairs result. Flat images have no dHash (`hasPerceptualHash` is false), so they only match exactly.
 3. **The Duplicates tab** writes `keeperID` directly into `scanner.groups`. `DuplicateGroup.keeper` falls back to the first member, so `members` order (largest, then path) is the default choice.
 4. **`Organizer.organize`** copies all records except culled ones into `destination/<layout folder>/`, dated by `ImageRecord.bestDate` (EXIF, else modification date). An identical file already there (size and SHA-256) is skipped; a different one gets a ` (2)` name. Afterwards, including after a cancel or failure, entries are merged by path into two indexes: the library index (all destinations) and `index.json` in the destination (its own files only). An existing index that can't be decoded is reported and never overwritten.
 5. **The Library tab** reads `organizer.library`, loaded at launch from `~/Library/Application Support/ImageOrganizer/index.json`.
 
-Settings and scan results live only in memory; the index is the only persisted state.
+Scan results and most settings live only in memory. The index files and the last destination (`destinationPath` in user defaults) are the only persisted state. `organize` refuses to run if the destination folder is missing, so an unmounted drive is never recreated as a local folder. Copies go to a hidden `.partial` file first and are then renamed.
+
+Use `.buttonStyle(.action)` for main actions, not `.borderedProminent`, which follows the system accent and looks disabled with Graphite.
 
 Both `cancel()` methods only request cancellation; the running task clears `isScanning`/`isCopying` itself, and a new run is refused until then.
 

@@ -37,6 +37,12 @@ final class Organizer: ObservableObject {
     func organize(records: [ImageRecord], groups: [DuplicateGroup], settings: ScanSettings) -> Task<Void, Never>? {
         guard !isCopying else { return nil }
         guard let dest = settings.destination else { errorMessage = "Pick a destination folder first."; return nil }
+        // A remembered destination may be on a drive that isn't connected.
+        // Don't create a new folder in its place.
+        guard fm.fileExists(atPath: dest.path) else {
+            errorMessage = "The destination isn't available: \(dest.path). Connect the drive or choose another folder."
+            return nil
+        }
         isCopying = true; copied = 0; skipped = 0; errorMessage = nil; progressText = ""
         let culledIDs: Set<UUID> = settings.copyKeepersOnly
             ? Set(groups.flatMap(\.culled).map(\.id)) : []
@@ -94,7 +100,16 @@ final class Organizer: ObservableObject {
             target = folder.appendingPathComponent(ext.isEmpty ? "\(stem) (\(n))" : "\(stem) (\(n)).\(ext)")
             n += 1
         }
-        try fm.copyItem(at: record.url, to: target)
+        // Copy under a temporary name first, so an interrupted copy never
+        // leaves a partial photo under its final name.
+        let partial = folder.appendingPathComponent(".\(UUID().uuidString).partial")
+        do {
+            try fm.copyItem(at: record.url, to: partial)
+            try fm.moveItem(at: partial, to: target)
+        } catch {
+            try? fm.removeItem(at: partial)
+            throw error
+        }
         return (target, true)
     }
 

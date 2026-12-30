@@ -15,6 +15,7 @@ final class OrganizerTests: TemporaryFolderTestCase {
 
     @discardableResult
     private func organize(_ records: [ImageRecord], groups: [DuplicateGroup] = [], keepersOnly: Bool = true) async -> Organizer {
+        try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         let organizer = Organizer(indexURL: indexURL)
         let settings = ScanSettings(destination: destination, copyKeepersOnly: keepersOnly)
         await organizer.organize(records: records, groups: groups, settings: settings)?.value
@@ -58,6 +59,24 @@ final class OrganizerTests: TemporaryFolderTestCase {
         // Same size on purpose: size alone must never cause a skip.
         await organize([try source("x/a.jpg", "one"), try source("y/a.jpg", "two")])
         XCTAssertEqual(try photos(), ["2024/03/07/a.jpg": "one", "2024/03/07/a (2).jpg": "two"])
+    }
+
+    func testMissingDestinationIsReportedAndNotCreated() async throws {
+        let organizer = Organizer(indexURL: indexURL)
+        let run = organizer.organize(records: [try source("a.jpg", "one")], groups: [],
+                                     settings: ScanSettings(destination: destination))
+        XCTAssertNil(run)
+        XCTAssertNotNil(organizer.errorMessage)
+        XCTAssertFalse(organizer.isCopying)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+    }
+
+    func testFormatMergesSpellings() throws {
+        let formats = try ["a.JPEG", "b.jpg", "c.tiff", "d.CR3"].map { name in
+            let record = try source(name, "x")
+            return record.toLibraryEntry(at: record.url).format
+        }
+        XCTAssertEqual(formats, ["jpg", "jpg", "tif", "cr3"])
     }
 
     // MARK: Re-running
@@ -109,6 +128,7 @@ final class OrganizerTests: TemporaryFolderTestCase {
     func testDestinationIndexListsOnlyItsOwnFiles() async throws {
         await organize([try source("a.jpg", "one")])
         let other = folder.appendingPathComponent("out2", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
         await Organizer(indexURL: indexURL).organize(records: [try source("b.jpg", "two")], groups: [],
                                                     settings: ScanSettings(destination: other))?.value
         XCTAssertEqual(try indexedNames(indexURL), ["a.jpg", "b.jpg"])
@@ -122,11 +142,13 @@ final class OrganizerTests: TemporaryFolderTestCase {
         XCTAssertNotNil(organizer.errorMessage)
         XCTAssertFalse(organizer.isCopying)
         XCTAssertEqual(try indexedNames(indexURL), ["a.jpg"])
+        XCTAssertEqual(try photos().keys.sorted(), ["2024/03/07/a.jpg"])   // no temporary file left
     }
 
     func testCancelStopsCopyingAndIndexesFilesAlreadyCopied() async throws {
         let records = try (1...5).map { try source("\($0).jpg", "photo \($0)") }
         let organizer = Organizer(indexURL: indexURL)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         let observer = organizer.$copied.sink { if $0 == 1 { organizer.cancel() } }
         defer { observer.cancel() }
         await organizer.organize(records: records, groups: [], settings: ScanSettings(destination: destination))?.value

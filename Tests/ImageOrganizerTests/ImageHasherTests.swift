@@ -44,6 +44,14 @@ final class ImageHasherTests: TemporaryFolderTestCase {
         XCTAssertNotNil(ImageHasher.dHash(of: url))
     }
 
+    func testThumbnailIsSmallAndRotated() throws {
+        let url = folder.appendingPathComponent("a.png")
+        // Orientation 6: stored on its side, shown as portrait.
+        try writePNG(to: url, width: 800, height: 400, properties: [kCGImagePropertyOrientation: 6], brightness: wave)
+        let thumbnail = try XCTUnwrap(ImageHasher.thumbnail(of: url, maxPixelSize: 100))
+        XCTAssertEqual([thumbnail.width, thumbnail.height], [50, 100])
+    }
+
     func testNonImageHasNoPerceptualHash() throws {
         XCTAssertNil(ImageHasher.dHash(of: try write("not an image", to: "a.jpg")))
     }
